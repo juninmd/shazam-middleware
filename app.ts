@@ -3,13 +3,11 @@ import logMiddleware from './bin/middleware/logMiddleware';
 import handlers from './handler';
 
 const shazamFactory = (options: any) => {
-    if (options.env === undefined) {
-        options.env = process.env;
-    }
+    const resolvedOptions = options.env === undefined ? { ...options, env: process.env } : options;
     return {
-        exception: exceptionMiddleware(options).exception,
-        log: logMiddleware(options).log,
-        handler: handlers(options)
+        exception: exceptionMiddleware(resolvedOptions).exception,
+        log: logMiddleware(resolvedOptions).log,
+        handler: handlers(resolvedOptions)
     };
 };
 

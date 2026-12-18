@@ -1,14 +1,9 @@
 import telegramApi from '../api/telegramApi';
 import environmentName from './environment';
+import escape from './telegramMarkdown';
 import { TELEGRAM_MAX_MESSAGE, truncate, truncateEscaped } from './truncate';
 
-const ESCAPE_REGEX = /[_*[\]()~>#\+\-=|{}.!]/g;
-
 const telegramCommonAttachment = (err: any, options: any, errorType: string) => {
-    const escape = (text: any) => {
-        return (text || '').toString().replace(ESCAPE_REGEX, '\\$&');
-    };
-
     let message = `*${escape(truncate(String(err.message), 500))}*\n\n`;
     message += `*Error Type:* ${escape(errorType)}\n`;
     message += `*Environment:* ${escape(environmentName(options))}\n`;
