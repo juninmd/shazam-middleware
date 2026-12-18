@@ -26,14 +26,14 @@ One line per request: method, status, URL, IP, response time, and browser.
 * JSON error responses with a developer message, a user message, the route, the date, and the stack trace (see [Known limitations](#known-limitations)).
 
 ## Install
-Requirements: [Node](https://nodejs.org/en/) and [Express](https://www.npmjs.com/package/express).
+Requirements: [Express](https://www.npmjs.com/package/express) and a TypeScript/ESM runtime such as [Bun](https://bun.sh/) (the package entry point is `app.ts`).
 
 ```bash
-npm install --save shazam-middleware
+bun add shazam-middleware
 ```
 or
 ```bash
-yarn add shazam-middleware
+pnpm add shazam-middleware
 ```
 
 ## Configuration
@@ -61,43 +61,47 @@ Pass the options to the factory. Only the blocks for the channels you use are ne
 * Activate the Incoming Webhooks app on Slack to get your webhook URL: `https://{yourslackname}.slack.com/apps/A0F7XDUAZ-incoming-webhooks`
 * Docs: https://api.slack.com/incoming-webhooks
 
-## Usage
-```js
-const app = require('express')();
+### Telegram
+* Create a bot with BotFather and copy its token into `telegram.botToken`.
+* Send a message to the bot and use that conversation's id as `telegram.chatId` (group ids are negative).
 
-// Don't forget to configure the paramters
-const shazam = require('shazam-middleware')({
+### Discord
+* In the target channel, create an Incoming Webhook and copy its URL into `discord.webhookUrl`.
+
+## Usage
+```ts
+import express from 'express';
+import shazamFactory from 'shazam-middleware';
+
+const app = express();
+
+const shazam = shazamFactory({
     slack: {
-        urlHook: process.env.urlHook,
-        channel: process.env.channel,
-        iconUrl: process.env.iconUrl,
-        botusername: process.env.botusername
+        urlHook: process.env.SLACK_WEBHOOK_URL!,
+        channel: process.env.SLACK_CHANNEL!,
+        iconUrl: process.env.SLACK_ICON_URL,
+        botusername: process.env.SLACK_BOT_USERNAME
     },
     api: {
         name: 'My App',
         version: 1
-    }
+    },
+    // Add telegram: { botToken, chatId } and/or discord: { webhookUrl } to enable those channels.
 });
 
-// `shazam.handler` is a no-op access: the process handlers are registered by the factory call above
-shazam.handler;
-
-// Now, we wanna log all requests
+// Process handlers for uncaughtException/unhandledRejection are registered by shazamFactory above.
 app.use(shazam.log);
 
-// Look Here, one route with error
-app.get("/error", (req, res, next) => {
-    batata
-    res.status(200).send({ retorno: 'ok' })
-})
+app.get('/error', (req, res) => {
+    throw new Error('batata is not defined');
+});
 
-// Now, we will look for all exceptions from ours routes
+// Catch errors thrown by your routes.
 app.use(shazam.exception);
 
-// Start the Server
 app.listen(4600, () => {
-    console.log('APP WORKS http://localhost:4600')
-})
+    console.log('APP WORKS http://localhost:4600');
+});
 ```
 
 Output of the example above after `curl http://localhost:4600/error` (excerpt):
@@ -112,7 +116,7 @@ APP WORKS http://localhost:4600
 To report a handled error, pass an object with `message` and `statusCode` to `next()`:
 
 ```js
-app.get("/error/next", (req, res, next) => {
+app.get('/error/next', (req, res, next) => {
     next({
         message: {
             userMessage: 'Hey, user! Don´t Worry',
@@ -120,7 +124,7 @@ app.get("/error/next", (req, res, next) => {
         },
         statusCode: 500
     });
-})
+});
 ```
 
 <!-- TODO(screenshot): Slack alert for a 500 error, using fictitious channel and data -->
@@ -138,25 +142,25 @@ flowchart LR
   HANDLER --> NOTIFY
 ```
 
-* The request line is written when the response finishes (`on-finished`), so each request logs once, including failed ones.
-* Notifications are sent with a plain `fetch` call in `bin/api/baseApi.ts`. A failed delivery is printed to the console and does not change the response.
+* The request line is written when the response finishes (`on-finished`), so each request logs once, including failed ones. User-Agent parsing is cached in `bin/util/userAgentUtil.ts`.
+* Notifications are sent with a plain `fetch` call in `bin/api/baseApi.ts` with a 10s timeout. A failed delivery is printed to the console and does not change the response. Telegram and Discord payloads are escaped and truncated to provider limits.
 * `handler.ts` registers the process listeners when the factory runs, so no extra setup is needed.
 
 ## Develop
-Requires Bun (the tests use `bun:test`; tested with 1.3.13).
+Requires pnpm and Bun (the tests use `bun:test`). `pnpm-lock.yaml` is the lockfile validated by CI.
 
 ```bash
-bun install   # install dependencies and update bun.lock
-bun test      # run test/testApp.test.ts against the Express test app
+pnpm install --frozen-lockfile
+bun test
 ```
 
-> [!WARNING]
-> `bun.lock` is out of sync with `package.json`, so `bun install --frozen-lockfile` fails until the lockfile is regenerated.
+> [!NOTE]
+> Legacy `bun.lock` and `yarn.lock` files are still tracked and are not in sync with `package.json`; do not regenerate them without an owner decision.
 
 ## Known limitations
 * Errors thrown or passed to `next()` as `Error` objects return `details.stack` in the response, with the full stack trace and file paths. Remove or filter that field before the app runs in production.
 * Notifications are sent only for errors with no status code or a 5xx status. Errors with 4xx status are logged but not sent.
-* Telegram and Discord delivery is implemented but not covered by tests. Verify it with your own credentials before relying on it.
+* Telegram and Discord payloads are tested with a mocked `fetch`; live provider calls are not exercised in CI. Verify them with your own credentials before relying on them.
 * The default Slack icon URL returns 404. Set `slack.iconUrl` to a URL you control.
 * Logs go to the console only. Saving requests to a database is not implemented yet (MongoDB was under consideration).
 * Lazy-request checks are not implemented yet.

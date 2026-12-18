@@ -2,11 +2,10 @@ import slackAttachment from '../util/slackAttachment';
 import telegramAttachment from '../util/telegramAttachment';
 import discordAttachment from '../util/discordAttachment';
 import checkBrowser from '../util/userAgentUtil';
-import normalizeError from '../util/normalizeError';
+import normalizeError, { type NormalizedError } from '../util/normalizeError';
 import { Response, NextFunction } from 'express';
 
-const sendResult = (err: any, req: any, res: Response, next: NextFunction) => {
-    const normalized = normalizeError(err);
+const sendResult = (normalized: NormalizedError, req: any, res: Response) => {
     res.status(normalized.statusCode).send({
         message: {
             developerMessage: normalized.developerMessage,
@@ -49,7 +48,7 @@ const exceptionMiddleware = (options: any) => {
                 return next(err);
             }
 
-            sendResult(err, req, res, next);
+            sendResult(normalized, req, res);
         }
     };
 };

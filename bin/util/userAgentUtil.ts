@@ -3,6 +3,14 @@ import browser from 'browser-detect';
 const CACHE_LIMIT = 5000;
 const uaCache = new Map<string, any>();
 
+const remember = (agent: string, result: any): any => {
+    if (uaCache.size >= CACHE_LIMIT) {
+        uaCache.delete(uaCache.keys().next().value);
+    }
+    uaCache.set(agent, result);
+    return result;
+};
+
 const checkBrowser = (agent: string | undefined): any => {
     if (!agent) {
         return {
@@ -12,25 +20,20 @@ const checkBrowser = (agent: string | undefined): any => {
         };
     }
 
-    if (uaCache.has(agent)) {
-        const result = uaCache.get(agent);
+    const cached = uaCache.get(agent);
+    if (cached !== undefined) {
         uaCache.delete(agent);
-        uaCache.set(agent, result);
-        return result;
+        uaCache.set(agent, cached);
+        return cached;
     }
 
     if (agent.indexOf('PostmanRuntime') === 0) {
         let postman = agent.split('/');
-        const result = {
+        return remember(agent, {
             mobile: false,
             name: postman[0],
             version: postman[1]
-        };
-        if (uaCache.size >= CACHE_LIMIT) {
-            uaCache.delete(uaCache.keys().next().value);
-        }
-        uaCache.set(agent, result);
-        return result;
+        });
     }
 
     let br = browser(agent);
@@ -42,12 +45,7 @@ const checkBrowser = (agent: string | undefined): any => {
         };
     }
 
-    if (uaCache.size >= CACHE_LIMIT) {
-        uaCache.delete(uaCache.keys().next().value);
-    }
-    uaCache.set(agent, br);
-
-    return br;
+    return remember(agent, br);
 };
 
 export default checkBrowser;
