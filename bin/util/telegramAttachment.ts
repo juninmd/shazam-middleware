@@ -2,18 +2,13 @@ import telegramApi from '../api/telegramApi';
 import checkBrowser, { describeBrowser } from '../util/userAgentUtil';
 import normalizeError from '../util/normalizeError';
 import environmentName from './environment';
+import escape from './telegramMarkdown';
 import { MAX_URL_LENGTH, TELEGRAM_MAX_MESSAGE, truncate, truncateEscaped } from './truncate';
-
-const ESCAPE_REGEX = /[_*[\]()~>#\+\-=|{}.!]/g;
 
 const telegramAttachment = (err: any, req: any, date: Date, meta: { errorType?: string; color?: string }, options: any) => {
     let browserN = req._browserInfo || checkBrowser(req.headers['user-agent']);
     const normalized = normalizeError(err);
     const browser = describeBrowser(browserN);
-
-    const escape = (text: any) => {
-        return (text || '').toString().replace(ESCAPE_REGEX, '\\$&');
-    };
 
     let message = `*${escape(truncate(normalized.developerMessage, 500))}*\n\n`;
     message += `*Link:* ${escape(truncate(`${req.protocol}://${req.headers['host']}${req.originalUrl}`, MAX_URL_LENGTH))}\n`;

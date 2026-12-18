@@ -2,6 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import slackAttachment from '../bin/util/slackAttachment';
 import discordAttachment from '../bin/util/discordAttachment';
 import telegramAttachment from '../bin/util/telegramAttachment';
+import telegramCommonAttachment from '../bin/util/telegramCommonAttachment';
 
 const req = { headers: { host: 'localhost', 'user-agent': 'Postman' }, protocol: 'http', originalUrl: '/x', method: 'GET' };
 const meta = { errorType: 'Route', color: '#FFFF00' };
@@ -96,5 +97,31 @@ describe('Provider payload limits', () => {
         expect(Math.max(...embed.fields.map((f: any) => f.value.length))).toBeLessThanOrEqual(1024);
         expect(total).toBeLessThanOrEqual(6000);
         expect(embed.description.endsWith('```')).toBe(true);
+    });
+});
+
+describe('Telegram MarkdownV2 escapes backtick and backslash', () => {
+    // Unescaped ` or \ makes Telegram reject the whole message with HTTP 400 (alert lost).
+    const options = { telegram: { botToken: 'fake-123', chatId: '1' } };
+    const err = Object.assign(new Error('bad `code` at C:\\tmp'), {
+        stack: 'at `frame` (C:\\tmp\\a.ts:1:1)',
+    });
+
+    it('route alert keeps escaped message and stack inside the code fence', async () => {
+        const body = await capture(() => telegramAttachment(err, req, new Date(), meta, options));
+        const text = JSON.parse(body).text as string;
+        const [head, stack] = text.split('\n```\n');
+        expect(head).toContain('bad \\`code\\` at C:\\\\tmp');
+        expect(head).not.toMatch(/(?<!\\)`/);
+        expect(stack).toContain('at \\`frame\\` \\(C:\\\\tmp\\\\a\\.ts:1:1\\)');
+    });
+
+    it('process alert escapes message and stack too', async () => {
+        const body = await capture(() => telegramCommonAttachment(err, options, 'Global Error'));
+        const text = JSON.parse(body).text as string;
+        const [head, stack] = text.split('\n```\n');
+        expect(head).toContain('bad \\`code\\` at C:\\\\tmp');
+        expect(head).not.toMatch(/(?<!\\)`/);
+        expect(stack).toContain('at \\`frame\\` \\(C:\\\\tmp\\\\a\\.ts:1:1\\)');
     });
 });
