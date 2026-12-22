@@ -127,6 +127,8 @@ app.get('/error/next', (req, res, next) => {
 });
 ```
 
+![Request log and error output from the example above](docs/evidence/request-log.png)
+
 <!-- TODO(screenshot): Slack alert for a 500 error, using fictitious channel and data -->
 
 ## How it works
@@ -155,7 +157,18 @@ bun test
 ```
 
 > [!NOTE]
-> Legacy `bun.lock` and `yarn.lock` files are still tracked and are not in sync with `package.json`; do not regenerate them without an owner decision.
+> Legacy `bun.lock` is still tracked and is not in sync with `package.json`; do not regenerate it without an owner decision. `yarn.lock` was refreshed to match `package.json` so SAST no longer flags its stale transitive dependencies.
+
+## CI and security guardrails
+All guardrails call the reusable workflows from `juninmd/base-actions@main`:
+
+- `.github/workflows/validate.yml` — PR validation (lint, tests, audit, secret scan).
+- `.github/workflows/security.yml` — git history secret scan on `push`.
+- `.github/workflows/sast.yml` — TruffleHog, Trivy, Semgrep, and zizmor on `push` and manual dispatch.
+- `.github/workflows/comments-scan.yml` — secret scan for issues, PRs, reviews, and comments (no scheduled cron).
+- `.github/workflows/release-drafter.yml` — Release Drafter pinned by commit SHA (`v7`).
+
+Every workflow declares top-level `permissions`, PR-triggered workflows set `concurrency`, and runner jobs set `timeout-minutes`.
 
 ## Known limitations
 * Errors thrown or passed to `next()` as `Error` objects return `details.stack` in the response, with the full stack trace and file paths. Remove or filter that field before the app runs in production.
