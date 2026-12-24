@@ -3,16 +3,17 @@ import telegramAttachment from '../util/telegramAttachment';
 import discordAttachment from '../util/discordAttachment';
 import checkBrowser from '../util/userAgentUtil';
 import normalizeError, { type NormalizedError } from '../util/normalizeError';
+import resolveExpose, { type Expose } from '../util/expose';
 import { Response, NextFunction } from 'express';
 
-const sendResult = (normalized: NormalizedError, req: any, res: Response) => {
+const sendResult = (normalized: NormalizedError, req: any, res: Response, expose: Expose) => {
     res.status(normalized.statusCode).send({
         message: {
-            developerMessage: normalized.developerMessage,
+            developerMessage: expose.developerMessage ? normalized.developerMessage : undefined,
             userMessage: normalized.userMessage,
         },
         details: {
-            stack: normalized.stack || undefined,
+            stack: expose.stack && normalized.stack || undefined,
             route: `${req.method} - ${req.protocol + '://' + req.headers['host'] + req.originalUrl}`,
             date: new Date()
         },
@@ -26,6 +27,8 @@ const exceptionMiddleware = (options: any) => {
             const normalized = normalizeError(err);
             const date = new Date();
             console.error(`[ShazaM] Common Error: ${normalized.developerMessage}`);
+            if (normalized.stack && normalized.statusCode >= 500)
+                console.error(normalized.stack);
 
             if (req && req.headers && !req._browserInfo) {
                 req._browserInfo = checkBrowser(req.headers['user-agent']);
@@ -48,7 +51,7 @@ const exceptionMiddleware = (options: any) => {
                 return next(err);
             }
 
-            sendResult(normalized, req, res);
+            sendResult(normalized, req, res, resolveExpose(options));
         }
     };
 };

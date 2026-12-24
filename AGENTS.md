@@ -20,7 +20,7 @@ bun test     # the test script (package.json)
 - `bin/middleware/`: `exceptionMiddleware.ts` (error handling), `logMiddleware.ts` (request log).
 - `bin/handler/commonHandler.ts`: shared handler logic.
 - `bin/api/`: `baseApi.ts`, `slackApi.ts`, `telegramApi.ts`, `discordApi.ts`.
-- `bin/util/`: attachments, `environment.ts`, `ipUtil.ts`, `normalizeError.ts`, `truncate.ts`, `userAgentUtil.ts`.
+- `bin/util/`: attachments, `environment.ts`, `expose.ts` (what the error response shows), `ipUtil.ts`, `normalizeError.ts`, `truncate.ts`, `userAgentUtil.ts`.
 - `test/`: tests for the app, the APIs, attachments, and environment handling.
 
 ## Conventions

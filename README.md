@@ -23,7 +23,7 @@ One line per request: method, status, URL, IP, response time, and browser.
 ## What it does
 * HTTP request logger: method, status code, URL, IP, response time, and browser, printed to the console.
 * Error notifications on Slack, Telegram, or Discord when an error reaches the exception middleware, and when a process-level `uncaughtException` or `unhandledRejection` happens.
-* JSON error responses with a developer message, a user message, the route, the date, and the stack trace (see [Known limitations](#known-limitations)).
+* JSON error responses with a developer message, a user message, the route, the date, and the stack trace. In production the developer message and the stack are left out of the response (see [`expose`](#configuration)); the console keeps the message, plus the stack for 5xx errors.
 
 ## Install
 Requirements: [Express](https://www.npmjs.com/package/express) and a TypeScript/ESM runtime such as [Bun](https://bun.sh/) (the package entry point is `app.ts`).
@@ -44,6 +44,8 @@ Pass the options to the factory. Only the blocks for the channels you use are ne
 | `api.name` | Application name in Slack messages | Slack only | none | `'My App'` |
 | `api.version` | Application version in Slack messages | Slack only | none | `1` |
 | `env` | Source of the `Environment` field in alerts (`NODE_ENV`) | no | `process.env` | `process.env` |
+| `expose.stack` | Send `details.stack` in the error response | no | `false` when `NODE_ENV` is `production`, `true` otherwise | `true` |
+| `expose.developerMessage` | Send `message.developerMessage` in the error response | no | `false` when `NODE_ENV` is `production`, `true` otherwise | `true` |
 | `slack.urlHook` | Slack incoming webhook URL | Slack only | none | read from your environment |
 | `slack.channel` | Channel name, without `#` | Slack only | none | `'alerts'` |
 | `slack.botusername` | Bot display name | no | `Shazam` | `'Shazam'` |
@@ -171,7 +173,7 @@ All guardrails call the reusable workflows from `juninmd/base-actions@main`:
 Every workflow declares top-level `permissions`, PR-triggered workflows set `concurrency`, and runner jobs set `timeout-minutes`.
 
 ## Known limitations
-* Errors thrown or passed to `next()` as `Error` objects return `details.stack` in the response, with the full stack trace and file paths. Remove or filter that field before the app runs in production.
+* Outside production, error responses carry `details.stack` and `message.developerMessage`, with file paths. They are left out only when `NODE_ENV` is `production` (from `env` or `process.env`), so set it on the server or pass `expose: { stack: false, developerMessage: false }`. A `userMessage` that you write is always sent.
 * Notifications are sent only for errors with no status code or a 5xx status. Errors with 4xx status are logged but not sent.
 * Telegram and Discord payloads are tested with a mocked `fetch`; live provider calls are not exercised in CI. Verify them with your own credentials before relying on them.
 * The default Slack icon URL returns 404. Set `slack.iconUrl` to a URL you control.
