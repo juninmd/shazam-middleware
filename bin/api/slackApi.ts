@@ -14,7 +14,8 @@ const slackApi = (options: any, attachments: any[]) => {
         headers: {
             'Content-Type': 'application/json;charset=utf-8'
         },
-        json: true
+        json: true,
+        retry: options.retry
     };
 
     baseApi.requestApi(parameters)

@@ -8,7 +8,8 @@ const discordApi = (options: any, content: any) => {
         headers: {
             'Content-Type': 'application/json;charset=utf-8'
         },
-        json: true
+        json: true,
+        retry: options.retry
     };
 
     if (options.discord.username) {

@@ -12,7 +12,8 @@ const telegramApi = (options: any, content: string) => {
         headers: {
             'Content-Type': 'application/json;charset=utf-8'
         },
-        json: true
+        json: true,
+        retry: options.retry
     };
 
     baseApi.requestApi(parameters)
