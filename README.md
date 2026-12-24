@@ -53,6 +53,17 @@ Pass the options to the factory. Only the blocks for the channels you use are ne
 | `discord.webhookUrl` | Discord webhook URL | Discord only | none | read from your environment |
 | `discord.username` | Webhook display name | no | webhook default | `'Shazam'` |
 | `discord.avatarUrl` | Webhook avatar URL | no | webhook default | `'https://example.com/avatar.png'` |
+| `redact.queryKeys` | Extra query parameters to mask in logs and alerts | no | none | `['order_id']` |
+| `redact.queryAll` | Mask the whole query string | no | `false` | `true` |
+
+### Secrets in the URL
+Tokens, passwords, OAuth codes, e-mails and similar query parameters are printed as `[REDACTED]` in the request log and in the Slack, Telegram and Discord alerts:
+
+```text
+[ShazaM] GET | 500 | http://localhost:4600/reset?token=[REDACTED]&page=2 | IP: 127.0.0.1 | Response: 9 ms | Browser: ?
+```
+
+Names match regardless of case, `_` and `-` (`access_token`, `accessToken`). The full list is in `bin/util/requestUrl.ts`. Pass `redact: false` to log the URL exactly as it was requested. Values in the path, the headers or the error message are not masked.
 
 > [!WARNING]
 > Webhook URLs and bot tokens are secrets. Read them from environment variables, as in the example below, and never commit them.
