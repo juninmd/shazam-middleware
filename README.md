@@ -57,6 +57,18 @@ Pass the options to the factory. Only the blocks for the channels you use are ne
 > [!WARNING]
 > Webhook URLs and bot tokens are secrets. Read them from environment variables, as in the example below, and never commit them.
 
+### Repeated errors
+When a dependency goes down, every request fails with the same error. Only the first one is sent. The others stay in the console and are counted, and the next alert of that error, a minute later or more, says how many: `Route (+99 since the last alert)`. At most 20 alerts leave per minute, counting all errors.
+
+Two errors are the same when the message, the status and the line of code that raised them are the same. If the error stops, the count is not sent.
+
+```ts
+shazamFactory({
+    // ...
+    notify: { dedupeWindowMs: 60_000, maxPerMinute: 20 } // the defaults; 0 turns one of them off, notify: false turns off both
+});
+```
+
 ### Slack
 * Activate the Incoming Webhooks app on Slack to get your webhook URL: `https://{yourslackname}.slack.com/apps/A0F7XDUAZ-incoming-webhooks`
 * Docs: https://api.slack.com/incoming-webhooks
