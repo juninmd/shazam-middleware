@@ -24,7 +24,7 @@ bun examples/local-alert.ts    # end to end, with a local server in place of Sla
 - `bin/handler/commonHandler.ts`: listeners for `uncaughtException` and `unhandledRejection`, added when the factory runs.
 - `bin/api/`: `baseApi.ts`, `slackApi.ts`, `telegramApi.ts`, `discordApi.ts`.
 - `bin/util/`: attachments, `environment.ts`, `ipUtil.ts`, `normalizeError.ts`, `truncate.ts`, `userAgentUtil.ts`.
-- `test/`: tests for the app, the APIs, attachments, retries and environment handling.
+- `test/`: tests for the app, the APIs, attachments, and environment handling.
 - `examples/local-alert.ts`: demo behind the README image in `.github/assets/screenshots/`.
 
 ## Conventions
