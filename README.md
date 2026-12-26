@@ -11,14 +11,22 @@ One line per request: method, status, URL, IP, response time, and browser.
 [![NPM Version](https://img.shields.io/npm/v/shazam-middleware.svg)](https://npmjs.org/package/shazam-middleware)
 [![NPM Downloads](https://img.shields.io/npm/dm/shazam-middleware.svg)](https://npmjs.org/package/shazam-middleware)
 [![GitHub issues](https://img.shields.io/github/issues/juninmd/shazam-middleware.svg)](https://github.com/juninmd/shazam-middleware/issues)
-[![GitHub forks](https://img.shields.io/github/forks/juninmd/shazam-middleware.svg)](https://github.com/juninmd/shazam-middleware/network)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+<img src=".github/assets/screenshots/home.png" alt="Terminal with three request lines, 200, 404 and 500, and the alert that the Slack webhook received for the 500" width="860" />
 
 </div>
 
 > Add `shazam.log` and `shazam.exception` to your Express app, pass your Slack, Telegram, or Discord settings, and each request is logged while errors are sent to your channel.
 
-## What is shazam?
-* Shazam is an `express` middleware.
+The output above comes from `examples/local-alert.ts`: three requests, and one alert, for the 500. The webhook is a local server, so you can run it without a Slack account:
+
+```bash
+git clone https://github.com/juninmd/shazam-middleware.git
+cd shazam-middleware
+pnpm install --frozen-lockfile
+bun examples/local-alert.ts
+```
 
 ## What it does
 * HTTP request logger: method, status code, URL, IP, response time, and browser, printed to the console.
@@ -26,15 +34,14 @@ One line per request: method, status, URL, IP, response time, and browser.
 * JSON error responses with a developer message, a user message, the route, the date, and the stack trace. In production the developer message and the stack are left out of the response (see [`expose`](#configuration)); the console keeps the message, plus the stack for 5xx errors.
 
 ## Install
-Requirements: [Express](https://www.npmjs.com/package/express) and a TypeScript/ESM runtime such as [Bun](https://bun.sh/) (the package entry point is `app.ts`).
+Requirements: [Express](https://www.npmjs.com/package/express) and [Bun](https://bun.sh/), or Node.js through [tsx](https://tsx.is/). The entry point is `app.ts`, and plain `node` refuses TypeScript inside `node_modules`.
 
 ```bash
-bun add shazam-middleware
+bun add github:juninmd/shazam-middleware#master
 ```
-or
-```bash
-pnpm add shazam-middleware
-```
+
+> [!IMPORTANT]
+> The version on npm is `0.1.2`, an older one written in JavaScript. It alerts on Slack only and depends on the deprecated `request` package. What this page describes is not published there yet.
 
 ## Configuration
 Pass the options to the factory. Only the blocks for the channels you use are needed.
@@ -82,6 +89,9 @@ shazamFactory({
 ### Discord
 * In the target channel, create an Incoming Webhook and copy its URL into `discord.webhookUrl`.
 
+### Retries
+An alert that gets a 429, a 5xx or a network error is sent again, up to 3 attempts in total. The wait starts at 200 ms and doubles, and a `Retry-After` header is respected, up to 5 seconds. Change it with `retry: { attempts, baseDelayMs, maxDelayMs }`, or turn it off with `retry: false`.
+
 ## Usage
 ```ts
 import express from 'express';
@@ -124,7 +134,7 @@ Output of the example above after `curl http://localhost:4600/error` (excerpt):
 [ShazaM] Handlers Activated
 APP WORKS http://localhost:4600
 [ShazaM] Common Error: batata is not defined
-[ShazaM] GET | 500 | http://localhost:4600/error | IP: ::ffff:127.0.0.1 | Response: 7 ms | Browser: ? 
+[ShazaM] GET | 500 | http://localhost:4600/error | IP: 127.0.0.1 | Response: 3 ms | Browser: ?
 ```
 
 To report a handled error, pass an object with `message` and `statusCode` to `next()`:
@@ -141,10 +151,6 @@ app.get('/error/next', (req, res, next) => {
 });
 ```
 
-![Request log and error output from the example above](docs/evidence/request-log.png)
-
-<!-- TODO(screenshot): Slack alert for a 500 error, using fictitious channel and data -->
-
 ## How it works
 ```mermaid
 flowchart LR
@@ -159,15 +165,16 @@ flowchart LR
 ```
 
 * The request line is written when the response finishes (`on-finished`), so each request logs once, including failed ones. User-Agent parsing is cached in `bin/util/userAgentUtil.ts`.
-* Notifications are sent with a plain `fetch` call in `bin/api/baseApi.ts` with a 10s timeout. A failed delivery is printed to the console and does not change the response. Telegram and Discord payloads are escaped and truncated to provider limits.
+* Notifications are sent with a plain `fetch` call in `bin/api/baseApi.ts` with a 10s timeout per attempt. A failed delivery is printed to the console and does not change the response. Telegram and Discord payloads are escaped and truncated to provider limits.
 * `handler.ts` registers the process listeners when the factory runs, so no extra setup is needed.
 
 ## Develop
 Requires pnpm and Bun (the tests use `bun:test`). `pnpm-lock.yaml` is the lockfile validated by CI.
 
 ```bash
-pnpm install --frozen-lockfile
-bun test
+pnpm install --frozen-lockfile     # installs the dependencies
+bun test                           # runs every test
+bun examples/local-alert.ts        # log lines and the alert, with a local webhook
 ```
 
 > [!NOTE]
@@ -194,4 +201,4 @@ Every workflow declares top-level `permissions`, PR-triggered workflows set `con
 * Tested with Express 5 only.
 
 ## License
-MIT, as declared in `package.json` (author: Antonio Carlos). The repository has no `LICENSE` file yet.
+[MIT](LICENSE).
