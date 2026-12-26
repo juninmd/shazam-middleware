@@ -1,6 +1,7 @@
 import slackAttachment from '../util/slackAttachment';
 import telegramAttachment from '../util/telegramAttachment';
 import discordAttachment from '../util/discordAttachment';
+import { createAlertGate } from '../util/alertGate';
 import checkBrowser from '../util/userAgentUtil';
 import normalizeError, { type NormalizedError } from '../util/normalizeError';
 import resolveExpose, { type Expose } from '../util/expose';
@@ -21,7 +22,7 @@ const sendResult = (normalized: NormalizedError, req: any, res: Response, expose
     });
 };
 
-const exceptionMiddleware = (options: any) => {
+const exceptionMiddleware = (options: any, gate = createAlertGate(options.notify)) => {
     return {
         exception: (err: any, req: any, res: Response, next: NextFunction) => {
             const normalized = normalizeError(err);
@@ -34,8 +35,12 @@ const exceptionMiddleware = (options: any) => {
                 req._browserInfo = checkBrowser(req.headers['user-agent']);
             }
 
-            if ((options.slack || options.telegram || options.discord) && (normalized.statusCode >= 500 && normalized.statusCode <= 599)) {
-                const meta = { errorType: 'Route', color: '#FFFF00' };
+            const notifiable = (options.slack || options.telegram || options.discord) && (normalized.statusCode >= 500 && normalized.statusCode <= 599);
+            const errorType = notifiable
+                ? gate.admit('Route', { message: normalized.developerMessage, stack: normalized.stack, statusCode: normalized.statusCode })
+                : null;
+            if (errorType !== null) {
+                const meta = { errorType, color: '#FFFF00' };
 
                 if (options.slack)
                     slackAttachment(err, req, date, meta, options);
