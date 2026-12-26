@@ -2,6 +2,7 @@ import discordApi from '../api/discordApi';
 import checkBrowser, { describeBrowser } from '../util/userAgentUtil';
 import normalizeError from '../util/normalizeError';
 import environmentName from './environment';
+import { redactPath, requestUrl } from './requestUrl';
 import { DISCORD_MAX_DESCRIPTION, DISCORD_MAX_FIELD_VALUE, DISCORD_MAX_TITLE, truncate } from './truncate';
 
 const discordAttachment = (err: any, req: any, date: Date, meta: { errorType?: string; color?: string }, options: any) => {
@@ -11,7 +12,7 @@ const discordAttachment = (err: any, req: any, date: Date, meta: { errorType?: s
 
     let embed: any = {
         title: truncate(normalized.developerMessage, DISCORD_MAX_TITLE),
-        url: `${req.protocol}://${req.headers['host']}${req.originalUrl}`,
+        url: requestUrl(req, options),
         color: parseInt((meta.color || "#ff0000").replace('#', ''), 16),
         timestamp: date.toISOString(),
         fields: [
@@ -42,7 +43,7 @@ const discordAttachment = (err: any, req: any, date: Date, meta: { errorType?: s
             },
             {
                 name: req.method,
-                value: truncate(String(req.originalUrl), DISCORD_MAX_FIELD_VALUE),
+                value: truncate(redactPath(req.originalUrl, options), DISCORD_MAX_FIELD_VALUE),
                 inline: true
             },
         ],
